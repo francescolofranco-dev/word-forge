@@ -35,6 +35,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -160,6 +161,7 @@ internal fun WordListFilters(
 @Composable
 fun WordListScreen(
     viewModel: WordViewModel,
+    onNavigateToExercisePrompt: () -> Unit,
     onNavigateToStatistics: () -> Unit,
     onNavigateToAddWord: () -> Unit,
     onNavigateToDetail: (String) -> Unit,
@@ -311,6 +313,18 @@ fun WordListScreen(
                             expanded = menuOpen,
                             onDismissRequest = { menuOpen = false }
                         ) {
+                            DropdownMenuItem(
+                                text = { Text("Practice with AI") },
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.ContentCopy, contentDescription = null)
+                                },
+                                enabled = words.isNotEmpty(),
+                                onClick = {
+                                    menuOpen = false
+                                    onNavigateToExercisePrompt()
+                                },
+                            )
+                            HorizontalDivider()
                             DropdownMenuItem(
                                 text = { Text("Export items") },
                                 leadingIcon = {

@@ -12,6 +12,7 @@ import androidx.navigation.navArgument
 import com.wordforge.ui.screens.StatisticsScreen
 import com.wordforge.ui.screens.AddWordScreen
 import com.wordforge.ui.screens.EditWordScreen
+import com.wordforge.ui.screens.ExercisePromptScreen
 import com.wordforge.ui.screens.HowItWorksScreen
 import com.wordforge.ui.screens.OverdueReviewScreen
 import com.wordforge.ui.screens.QuizScreen
@@ -41,6 +42,7 @@ fun NavGraph(
         composable(Screen.WordList.route) {
             WordListScreen(
                 viewModel = viewModel,
+                onNavigateToExercisePrompt = { navController.navigate(Screen.ExercisePrompt.route) },
                 onNavigateToStatistics = { navController.navigate(Screen.Statistics.route) },
                 onNavigateToAddWord = {
                     navController.navigate(Screen.AddWord.route)
@@ -64,6 +66,11 @@ fun NavGraph(
                 notificationsGranted = notificationsGranted,
                 onRequestNotificationPermission = onRequestNotificationPermission,
             )
+        }
+
+        composable(Screen.ExercisePrompt.route) {
+            val words by viewModel.allWords.collectAsStateWithLifecycle()
+            ExercisePromptScreen(words = words, onNavigateBack = { navController.popBackStack() })
         }
 
         composable(Screen.Statistics.route) {
