@@ -61,6 +61,8 @@ fun QuizContent(
     onAdvance: () -> Unit,
     modifier: Modifier = Modifier,
     advanceLabel: String = "Done",
+    sessionKey: String = word.id,
+    practiceMode: Boolean = false,
 ) {
     if (word.itemType == LearningItemType.VERB_CONJUGATION) {
         VerbConjugationQuizContent(
@@ -70,19 +72,21 @@ fun QuizContent(
             onAdvance = onAdvance,
             modifier = modifier,
             advanceLabel = advanceLabel,
+            sessionKey = sessionKey,
+            practiceMode = practiceMode,
         )
         return
     }
 
-    var revealed by rememberSaveable(word.id) { mutableStateOf(false) }
-    var answered by rememberSaveable(word.id) { mutableStateOf(false) }
-    var wasCorrect by rememberSaveable(word.id) { mutableStateOf<Boolean?>(null) }
-    val startingTier = rememberSaveable(word.id) { word.currentTier }
+    var revealed by rememberSaveable(sessionKey) { mutableStateOf(false) }
+    var answered by rememberSaveable(sessionKey) { mutableStateOf(false) }
+    var wasCorrect by rememberSaveable(sessionKey) { mutableStateOf<Boolean?>(null) }
+    val startingTier = rememberSaveable(sessionKey) { word.currentTier }
     val wordForgeColors = LocalWordForgeColors.current
     val view = LocalView.current
 
     // Save this coin flip as session state so rotating never changes the question mid-recall.
-    var promptIsWord by rememberSaveable(word.id) {
+    var promptIsWord by rememberSaveable(sessionKey) {
         mutableStateOf(if (word.randomlyFlip) Random.nextBoolean() else true)
     }
     // If an edit turns random flipping off while this card is open, honor it immediately.
@@ -104,8 +108,8 @@ fun QuizContent(
         }
     }
 
-    var heroVisible by rememberSaveable(word.id) { mutableStateOf(false) }
-    LaunchedEffect(word.id) { heroVisible = true }
+    var heroVisible by rememberSaveable(sessionKey) { mutableStateOf(false) }
+    LaunchedEffect(sessionKey) { heroVisible = true }
     val heroScale by animateFloatAsState(
         targetValue = if (heroVisible) 1f else 0.92f,
         animationSpec = spring(
@@ -123,14 +127,18 @@ fun QuizContent(
     val showingBack = flipRotation > 90f
 
     QuizContentLayout(
-        wordId = word.id,
+        wordId = sessionKey,
         answered = answered,
         onAdvance = onAdvance,
         advanceLabel = advanceLabel,
         modifier = modifier,
     ) {
         Text(
-            text = "TIER $startingTier OF ${SpacedRepetition.MAX_TIER}",
+            text = if (practiceMode) {
+                "PRACTICE · TIER $startingTier OF ${SpacedRepetition.MAX_TIER}"
+            } else {
+                "TIER $startingTier OF ${SpacedRepetition.MAX_TIER}"
+            },
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.W600,
             color = MaterialTheme.colorScheme.primary,
@@ -292,6 +300,8 @@ fun QuizContent(
                 wordForgeColors.onIncorrectContainer
             }
             val feedbackText = when {
+                practiceMode && correct -> "Nice! Schedule unchanged."
+                practiceMode -> "Keep practicing — schedule unchanged."
                 correct && startingTier >= SpacedRepetition.MAX_TIER ->
                     "Mastery maintained — this one is holding strong."
                 correct && startingTier == SpacedRepetition.MAX_TIER - 1 ->

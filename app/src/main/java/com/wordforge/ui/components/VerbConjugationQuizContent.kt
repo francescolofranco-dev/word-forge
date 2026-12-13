@@ -57,6 +57,8 @@ fun VerbConjugationQuizContent(
     onAdvance: () -> Unit,
     modifier: Modifier = Modifier,
     advanceLabel: String = "Done",
+    sessionKey: String = word.id,
+    practiceMode: Boolean = false,
 ) {
     val conjugation = word.verbConjugation
     if (conjugation == null) {
@@ -73,10 +75,10 @@ fun VerbConjugationQuizContent(
 
     val rows = conjugation.rows()
     val allRevealedMask = (1 shl rows.size) - 1
-    var revealedMask by rememberSaveable(word.id) { mutableIntStateOf(0) }
-    var answered by rememberSaveable(word.id) { mutableStateOf(false) }
-    var wasCorrect by rememberSaveable(word.id) { mutableStateOf<Boolean?>(null) }
-    val startingTier = rememberSaveable(word.id) { word.currentTier }
+    var revealedMask by rememberSaveable(sessionKey) { mutableIntStateOf(0) }
+    var answered by rememberSaveable(sessionKey) { mutableStateOf(false) }
+    var wasCorrect by rememberSaveable(sessionKey) { mutableStateOf<Boolean?>(null) }
+    val startingTier = rememberSaveable(sessionKey) { word.currentTier }
     val view = LocalView.current
     val revealedCount = Integer.bitCount(revealedMask)
     val allRevealed = revealedMask == allRevealedMask
@@ -90,14 +92,18 @@ fun VerbConjugationQuizContent(
     }
 
     QuizContentLayout(
-        wordId = word.id,
+        wordId = sessionKey,
         answered = answered,
         onAdvance = onAdvance,
         advanceLabel = advanceLabel,
         modifier = modifier,
     ) {
         Text(
-            text = "TIER $startingTier OF ${SpacedRepetition.MAX_TIER}",
+            text = if (practiceMode) {
+                "PRACTICE · TIER $startingTier OF ${SpacedRepetition.MAX_TIER}"
+            } else {
+                "TIER $startingTier OF ${SpacedRepetition.MAX_TIER}"
+            },
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.W600,
             color = MaterialTheme.colorScheme.primary,
@@ -268,6 +274,7 @@ fun VerbConjugationQuizContent(
                 VerbAnswerFeedback(
                     correct = wasCorrect == true,
                     startingTier = startingTier,
+                    practiceMode = practiceMode,
                 )
             }
         }
@@ -323,6 +330,7 @@ private fun VerbAnswerButtons(
 private fun VerbAnswerFeedback(
     correct: Boolean,
     startingTier: Int,
+    practiceMode: Boolean = false,
 ) {
     val wordForgeColors = LocalWordForgeColors.current
     val feedbackAccent = if (correct) wordForgeColors.correct else wordForgeColors.incorrect
@@ -342,6 +350,8 @@ private fun VerbAnswerFeedback(
         wordForgeColors.onIncorrectContainer
     }
     val feedbackText = when {
+        practiceMode && correct -> "Nice! Schedule unchanged."
+        practiceMode -> "Keep practicing — schedule unchanged."
         correct && startingTier >= SpacedRepetition.MAX_TIER ->
             "Mastery maintained — this conjugation is holding strong."
         correct && startingTier == SpacedRepetition.MAX_TIER - 1 ->

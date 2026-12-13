@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.StarRate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -94,6 +95,7 @@ import com.wordforge.data.LearningItemType
 import com.wordforge.data.ReminderFrequency
 import com.wordforge.data.Word
 import com.wordforge.ui.components.OverdueCard
+import com.wordforge.ui.components.RandomPracticeCard
 import com.wordforge.ui.components.ReviewPromptCard
 import com.wordforge.ui.components.SparksLogo
 import com.wordforge.ui.components.WordCard
@@ -175,6 +177,7 @@ fun WordListScreen(
     onNavigateToDetail: (String) -> Unit,
     onNavigateToHowItWorks: () -> Unit,
     onNavigateToOverdueReview: () -> Unit,
+    onNavigateToRandomPractice: () -> Unit,
     onNavigateToEdit: (String) -> Unit,
     themeMode: ThemeMode,
     onThemeModeChange: (ThemeMode) -> Unit,
@@ -352,6 +355,17 @@ fun WordListScreen(
                             expanded = menuOpen,
                             onDismissRequest = { menuOpen = false }
                         ) {
+                            DropdownMenuItem(
+                                text = { Text("Random practice") },
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.Shuffle, contentDescription = null)
+                                },
+                                enabled = words.isNotEmpty(),
+                                onClick = {
+                                    menuOpen = false
+                                    onNavigateToRandomPractice()
+                                },
+                            )
                             DropdownMenuItem(
                                 text = { Text("Practice with AI") },
                                 leadingIcon = {
@@ -550,6 +564,18 @@ fun WordListScreen(
                                 count = overdueCount,
                                 onClick = onNavigateToOverdueReview,
                                 modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                    }
+
+                    if (!filtersActive) {
+                        item(key = "random_practice_banner") {
+                            RandomPracticeCard(
+                                count = words.size,
+                                onClick = onNavigateToRandomPractice,
+                                modifier = Modifier.padding(
+                                    top = if (overdueCount == 0) 4.dp else 0.dp
+                                ),
                             )
                         }
                     }

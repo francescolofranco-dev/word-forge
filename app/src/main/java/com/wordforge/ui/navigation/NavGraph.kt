@@ -19,6 +19,7 @@ import com.wordforge.ui.screens.ExercisePromptScreen
 import com.wordforge.ui.screens.HowItWorksScreen
 import com.wordforge.ui.screens.OverdueReviewScreen
 import com.wordforge.ui.screens.QuizScreen
+import com.wordforge.ui.screens.RandomPracticeScreen
 import com.wordforge.ui.screens.WordDetailScreen
 import com.wordforge.ui.screens.WordListScreen
 import com.wordforge.ui.theme.ThemeMode
@@ -80,6 +81,9 @@ fun NavGraph(
                 onNavigateToOverdueReview = {
                     navController.navigate(Screen.OverdueReview.route)
                 },
+                onNavigateToRandomPractice = {
+                    navController.navigate(Screen.RandomPractice.route)
+                },
                 onNavigateToEdit = { wordId ->
                     navController.navigate(Screen.EditWord.createRoute(wordId))
                 },
@@ -112,6 +116,13 @@ fun NavGraph(
                 onRateApp = onRateApp,
                 onSnoozeReviewPrompt = onSnoozeReviewPrompt,
                 onDeclineReviewPrompt = onDeclineReviewPrompt,
+            )
+        }
+
+        composable(Screen.RandomPractice.route) {
+            RandomPracticeScreen(
+                words = allWords,
+                onFinished = { navController.popBackStack() },
             )
         }
 

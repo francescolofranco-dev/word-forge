@@ -155,6 +155,13 @@ private fun HeroExplainer() {
                 text = "Words reveal one answer. Verb conjugations reveal all six Spanish person forms one by one, then receive one score for the whole tense.",
                 style = MaterialTheme.typography.bodyMedium,
             )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = "Want extra practice without waiting? Use Random practice anytime to drill your items in random order without affecting your schedule.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }
