@@ -81,7 +81,7 @@ class RandomPracticeScreenInstrumentedTest {
             }
         }
 
-        composeRule.onNodeWithContentDescription("Skip to next random item").performClick()
+        composeRule.onNodeWithText("Skip").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("No schedule impact").assertIsDisplayed()
     }
 
