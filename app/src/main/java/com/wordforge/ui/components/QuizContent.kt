@@ -2,6 +2,7 @@ package com.wordforge.ui.components
 
 import android.os.Build
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -35,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -118,13 +120,20 @@ fun QuizContent(
         ),
         label = "heroScale",
     )
-    val flipRotation by animateFloatAsState(
-        targetValue = if (revealed) 180f else 0f,
-        animationSpec = tween(durationMillis = 360),
-        label = "cardFlip",
-    )
+    val flipAnimatable = remember(sessionKey) { Animatable(if (revealed) 180f else 0f) }
+    LaunchedEffect(sessionKey, revealed) {
+        if (revealed) {
+            flipAnimatable.animateTo(
+                targetValue = 180f,
+                animationSpec = tween(durationMillis = 360),
+            )
+        } else {
+            flipAnimatable.snapTo(0f)
+        }
+    }
+    val flipRotation = flipAnimatable.value
     val density = LocalDensity.current.density
-    val showingBack = flipRotation > 90f
+    val showingBack = revealed && flipRotation > 90f
 
     QuizContentLayout(
         wordId = sessionKey,

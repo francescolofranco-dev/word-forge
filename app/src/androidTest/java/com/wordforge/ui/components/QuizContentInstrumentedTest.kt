@@ -131,6 +131,59 @@ class QuizContentInstrumentedTest {
         assertEquals(1, correctCount)
     }
 
+    @Test
+    fun advancingToNextWordNeverFlashesNewMeaningDuringFlipReset() {
+        val firstWord = Word(
+            id = "w1",
+            word = "hola",
+            meaning = "hello",
+            currentTier = 1,
+            nextPromptAt = 0L,
+            createdAt = 0L,
+            randomlyFlip = false,
+        )
+        val secondWord = Word(
+            id = "w2",
+            word = "gracias",
+            meaning = "thanks",
+            currentTier = 1,
+            nextPromptAt = 0L,
+            createdAt = 0L,
+            randomlyFlip = false,
+        )
+        val activeWord = mutableStateOf(firstWord)
+
+        composeRule.setContent {
+            WordForgeTheme {
+                Box(Modifier.size(width = 360.dp, height = 600.dp)) {
+                    QuizContent(
+                        word = activeWord.value,
+                        onCorrect = {},
+                        onIncorrect = {},
+                        onAdvance = { activeWord.value = secondWord },
+                        advanceLabel = "Next random",
+                        sessionKey = activeWord.value.id,
+                        practiceMode = true,
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Reveal meaning").performScrollTo().performClick()
+        composeRule.onNodeWithText("Got it!").performScrollTo().performClick()
+
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithText("Next random").performClick()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithText("thanks").assertDoesNotExist()
+        composeRule.onNodeWithText("gracias").assertIsDisplayed()
+
+        composeRule.mainClock.advanceTimeBy(60)
+        composeRule.onNodeWithText("thanks").assertDoesNotExist()
+        composeRule.onNodeWithText("gracias").assertIsDisplayed()
+    }
+
     private var advanceCount = 0
     private var correctCount = 0
     private var incorrectCount = 0
