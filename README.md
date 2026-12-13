@@ -79,3 +79,11 @@ workflow builds the bundle but skips the upload. To upload from your machine ins
 Google Play only accepts each `versionCode` once, so a manual run (Actions → Play release) must be
 on a commit that has not been published yet. The very first upload of a new Play app has to be done
 by hand in Play Console; the Play Developer API cannot create apps.
+
+### Tip Jar (Google Play Billing)
+
+The "Buy me a coffee" dialog uses Google Play Billing (`billing-ktx`) with three optional, consumable one-time products (no features are gated behind them). Create these in-app products in Google Play Console:
+
+- `tip_coffee_small` — Espresso
+- `tip_coffee_medium` — Coffee
+- `tip_coffee_large` — Coffee & pastry

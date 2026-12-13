@@ -99,6 +99,12 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.google.play.billing.ktx)
+    constraints {
+        implementation("androidx.fragment:fragment:1.8.6") {
+            because("play-services-basement pulls in fragment 1.1.0, triggering InvalidFragmentVersionForActivityResult")
+        }
+    }
     testImplementation(libs.junit)
     testImplementation("org.json:json:20240303")
     androidTestImplementation(libs.androidx.junit)

@@ -1,7 +1,9 @@
 package com.wordforge.ui.screens
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -40,6 +42,7 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LocalCafe
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.SaveAlt
@@ -75,6 +78,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,6 +89,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.wordforge.R
+import com.wordforge.billing.TipJarEvent
 import com.wordforge.data.LearningItemType
 import com.wordforge.data.ReminderFrequency
 import com.wordforge.data.Word
@@ -95,6 +100,7 @@ import com.wordforge.ui.components.WordCard
 import com.wordforge.ui.components.WordForgeFab
 import com.wordforge.ui.components.WordForgeSnackbarHost
 import com.wordforge.ui.theme.ThemeMode
+import com.wordforge.viewmodel.TipJarViewModel
 import com.wordforge.viewmodel.WordViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -180,6 +186,7 @@ fun WordListScreen(
     onRateApp: () -> Unit = {},
     onSnoozeReviewPrompt: () -> Unit = {},
     onDeclineReviewPrompt: () -> Unit = {},
+    tipJarViewModel: TipJarViewModel = viewModel(),
 ) {
     val words by viewModel.allWords.collectAsStateWithLifecycle()
 
@@ -193,6 +200,7 @@ fun WordListScreen(
     var wordToDelete by remember { mutableStateOf<Word?>(null) }
     var showDeleteAllDialog1 by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
+    var showTipJarDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
     var showReminderFrequencyDialog by remember { mutableStateOf(false) }
     var importPreview by remember { mutableStateOf<WordViewModel.ImportPreview?>(null) }
@@ -201,6 +209,31 @@ fun WordListScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val tipJarUiState by tipJarViewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(showTipJarDialog) {
+        if (showTipJarDialog) {
+            tipJarViewModel.loadProducts()
+        }
+    }
+
+    LaunchedEffect(tipJarViewModel) {
+        tipJarViewModel.events.collect { event ->
+            when (event) {
+                TipJarEvent.ThankYou -> {
+                    showTipJarDialog = false
+                    snackbarHostState.showSnackbar("Thank you for supporting WordForge!")
+                }
+                TipJarEvent.Pending -> {
+                    showTipJarDialog = false
+                    snackbarHostState.showSnackbar("Your tip is pending — thank you!")
+                }
+                is TipJarEvent.Error -> {
+                    snackbarHostState.showSnackbar(event.message)
+                }
+            }
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -422,6 +455,16 @@ fun WordListScreen(
                                 }
                             )
                             DropdownMenuItem(
+                                text = { Text("Buy me a coffee") },
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.LocalCafe, contentDescription = null)
+                                },
+                                onClick = {
+                                    menuOpen = false
+                                    showTipJarDialog = true
+                                }
+                            )
+                            DropdownMenuItem(
                                 text = { Text("About") },
                                 leadingIcon = {
                                     Icon(Icons.Rounded.Info, contentDescription = null)
@@ -633,7 +676,29 @@ fun WordListScreen(
     if (showAboutDialog) {
         AboutDialog(
             onRateApp = onRateApp,
+            onOpenTipJar = {
+                showAboutDialog = false
+                showTipJarDialog = true
+            },
             onDismiss = { showAboutDialog = false },
+        )
+    }
+
+    if (showTipJarDialog) {
+        TipJarDialog(
+            uiState = tipJarUiState,
+            onSelectTier = { productId ->
+                val activity = context.findActivity()
+                if (activity != null) {
+                    tipJarViewModel.launchTipPurchase(activity, productId)
+                } else {
+                    scope.launch {
+                        snackbarHostState.showSnackbar("Unable to open Google Play from this screen.")
+                    }
+                }
+            },
+            onRetry = { tipJarViewModel.loadProducts() },
+            onDismiss = { showTipJarDialog = false },
         )
     }
 
@@ -702,6 +767,7 @@ fun WordListScreen(
 @Composable
 internal fun AboutDialog(
     onRateApp: () -> Unit,
+    onOpenTipJar: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -726,6 +792,9 @@ internal fun AboutDialog(
                 )
                 TextButton(onClick = onRateApp) {
                     Text("Rate on Google Play")
+                }
+                TextButton(onClick = onOpenTipJar) {
+                    Text("Buy me a coffee")
                 }
                 TextButton(onClick = {
                     try {
@@ -779,6 +848,12 @@ private fun Context.appVersionName(): String {
         packageManager.getPackageInfo(packageName, 0)
     }
     return packageInfo.versionName.orEmpty()
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable
