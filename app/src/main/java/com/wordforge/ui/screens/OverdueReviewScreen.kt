@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Button
@@ -43,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.wordforge.data.Word
 import com.wordforge.ui.components.QuizContent
+import com.wordforge.ui.components.ReviewPromptCard
 import com.wordforge.ui.components.SparksLogo
 import com.wordforge.ui.theme.LocalWordForgeColors
 import com.wordforge.viewmodel.WordViewModel
@@ -52,6 +55,10 @@ import com.wordforge.viewmodel.WordViewModel
 fun OverdueReviewScreen(
     viewModel: WordViewModel,
     onFinished: () -> Unit,
+    showReviewPrompt: Boolean = false,
+    onRateApp: () -> Unit = {},
+    onSnoozeReviewPrompt: () -> Unit = {},
+    onDeclineReviewPrompt: () -> Unit = {},
 ) {
     // Snapshot the overdue list at entry — words graded during the session
     // become non-overdue but we still want to walk through them all.
@@ -130,7 +137,14 @@ fun OverdueReviewScreen(
                 }
 
                 index >= ids.size -> {
-                    AllDone(reviewed = ids.size, onFinished = onFinished)
+                    AllDone(
+                        reviewed = ids.size,
+                        onFinished = onFinished,
+                        showReviewPrompt = showReviewPrompt,
+                        onRateApp = onRateApp,
+                        onSnoozeReviewPrompt = onSnoozeReviewPrompt,
+                        onDeclineReviewPrompt = onDeclineReviewPrompt,
+                    )
                 }
 
                 currentWord?.id != currentId -> {
@@ -225,12 +239,20 @@ private fun NothingToReview(onFinished: () -> Unit) {
 }
 
 @Composable
-private fun AllDone(reviewed: Int, onFinished: () -> Unit) {
+internal fun AllDone(
+    reviewed: Int,
+    onFinished: () -> Unit,
+    showReviewPrompt: Boolean = false,
+    onRateApp: () -> Unit = {},
+    onSnoozeReviewPrompt: () -> Unit = {},
+    onDeclineReviewPrompt: () -> Unit = {},
+) {
     val wordForgeColors = LocalWordForgeColors.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -273,6 +295,14 @@ private fun AllDone(reviewed: Int, onFinished: () -> Unit) {
             Text(
                 text = "Back to list",
                 style = MaterialTheme.typography.titleLarge,
+            )
+        }
+        if (showReviewPrompt) {
+            Spacer(modifier = Modifier.height(24.dp))
+            ReviewPromptCard(
+                onRateClick = onRateApp,
+                onDismissLater = onSnoozeReviewPrompt,
+                onDeclinePermanently = onDeclineReviewPrompt,
             )
         }
     }

@@ -2,6 +2,7 @@ package com.wordforge.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
@@ -9,6 +10,8 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.wordforge.domain.ReviewPromptPolicy
+import com.wordforge.domain.ReviewPromptState
 import com.wordforge.ui.screens.StatisticsScreen
 import com.wordforge.ui.screens.AddWordScreen
 import com.wordforge.ui.screens.EditWordScreen
@@ -33,8 +36,29 @@ fun NavGraph(
     shouldOfferNotifications: Boolean,
     onNotificationEducationShown: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
+    onboardingComplete: Boolean = true,
+    reviewPromptState: ReviewPromptState = ReviewPromptState(),
+    reviewPromptCheckTimeMs: Long = System.currentTimeMillis(),
+    onRateApp: () -> Unit = {},
+    onSnoozeReviewPrompt: () -> Unit = {},
+    onDeclineReviewPrompt: () -> Unit = {},
     viewModel: WordViewModel = viewModel()
 ) {
+    val allWords by viewModel.allWords.collectAsStateWithLifecycle()
+    val showReviewPrompt = remember(
+        allWords,
+        reviewPromptState,
+        onboardingComplete,
+        reviewPromptCheckTimeMs,
+    ) {
+        ReviewPromptPolicy.shouldShowPrompt(
+            words = allWords,
+            state = reviewPromptState,
+            onboardingComplete = onboardingComplete,
+            nowMs = maxOf(reviewPromptCheckTimeMs, System.currentTimeMillis()),
+        )
+    }
+
     NavHost(
         navController = navController,
         startDestination = Screen.WordList.route
@@ -65,23 +89,29 @@ fun NavGraph(
                 onReminderFrequencyChange = onReminderFrequencyChange,
                 notificationsGranted = notificationsGranted,
                 onRequestNotificationPermission = onRequestNotificationPermission,
+                showReviewPrompt = showReviewPrompt,
+                onRateApp = onRateApp,
+                onSnoozeReviewPrompt = onSnoozeReviewPrompt,
+                onDeclineReviewPrompt = onDeclineReviewPrompt,
             )
         }
 
         composable(Screen.ExercisePrompt.route) {
-            val words by viewModel.allWords.collectAsStateWithLifecycle()
-            ExercisePromptScreen(words = words, onNavigateBack = { navController.popBackStack() })
+            ExercisePromptScreen(words = allWords, onNavigateBack = { navController.popBackStack() })
         }
 
         composable(Screen.Statistics.route) {
-            val words by viewModel.allWords.collectAsStateWithLifecycle()
-            StatisticsScreen(words = words, onNavigateBack = { navController.popBackStack() })
+            StatisticsScreen(words = allWords, onNavigateBack = { navController.popBackStack() })
         }
 
         composable(Screen.OverdueReview.route) {
             OverdueReviewScreen(
                 viewModel = viewModel,
-                onFinished = { navController.popBackStack() }
+                onFinished = { navController.popBackStack() },
+                showReviewPrompt = showReviewPrompt,
+                onRateApp = onRateApp,
+                onSnoozeReviewPrompt = onSnoozeReviewPrompt,
+                onDeclineReviewPrompt = onDeclineReviewPrompt,
             )
         }
 

@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.StarRate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -88,6 +89,7 @@ import com.wordforge.data.LearningItemType
 import com.wordforge.data.ReminderFrequency
 import com.wordforge.data.Word
 import com.wordforge.ui.components.OverdueCard
+import com.wordforge.ui.components.ReviewPromptCard
 import com.wordforge.ui.components.SparksLogo
 import com.wordforge.ui.components.WordCard
 import com.wordforge.ui.components.WordForgeFab
@@ -174,6 +176,10 @@ fun WordListScreen(
     onReminderFrequencyChange: (ReminderFrequency) -> Unit,
     notificationsGranted: Boolean,
     onRequestNotificationPermission: () -> Unit,
+    showReviewPrompt: Boolean = false,
+    onRateApp: () -> Unit = {},
+    onSnoozeReviewPrompt: () -> Unit = {},
+    onDeclineReviewPrompt: () -> Unit = {},
 ) {
     val words by viewModel.allWords.collectAsStateWithLifecycle()
 
@@ -406,6 +412,16 @@ fun WordListScreen(
                             }
                             HorizontalDivider()
                             DropdownMenuItem(
+                                text = { Text("Rate this app") },
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.StarRate, contentDescription = null)
+                                },
+                                onClick = {
+                                    menuOpen = false
+                                    onRateApp()
+                                }
+                            )
+                            DropdownMenuItem(
                                 text = { Text("About") },
                                 leadingIcon = {
                                     Icon(Icons.Rounded.Info, contentDescription = null)
@@ -485,15 +501,30 @@ fun WordListScreen(
                             }
                         }
                     }
-                    if (overdueCount > 0) {
-                        if (!filtersActive) item(key = "overdue_banner") {
+                    if (overdueCount > 0 && !filtersActive) {
+                        item(key = "overdue_banner") {
                             OverdueCard(
                                 count = overdueCount,
                                 onClick = onNavigateToOverdueReview,
                                 modifier = Modifier.padding(top = 4.dp),
                             )
                         }
+                    }
 
+                    if (showReviewPrompt && !filtersActive) {
+                        item(key = "review_prompt_card") {
+                            ReviewPromptCard(
+                                onRateClick = onRateApp,
+                                onDismissLater = onSnoozeReviewPrompt,
+                                onDeclinePermanently = onDeclineReviewPrompt,
+                                modifier = Modifier
+                                    .padding(top = if (overdueCount == 0) 4.dp else 0.dp)
+                                    .animateItem(),
+                            )
+                        }
+                    }
+
+                    if (overdueCount > 0) {
                         item(key = "section_ready") {
                             Text(
                                 text = "Ready for review",
@@ -600,7 +631,10 @@ fun WordListScreen(
     }
 
     if (showAboutDialog) {
-        AboutDialog(onDismiss = { showAboutDialog = false })
+        AboutDialog(
+            onRateApp = onRateApp,
+            onDismiss = { showAboutDialog = false },
+        )
     }
 
     importPreview?.let { preview ->
@@ -666,7 +700,10 @@ fun WordListScreen(
 }
 
 @Composable
-private fun AboutDialog(onDismiss: () -> Unit) {
+internal fun AboutDialog(
+    onRateApp: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
     val versionName = remember(context) { context.appVersionName() }
 
@@ -687,6 +724,9 @@ private fun AboutDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                TextButton(onClick = onRateApp) {
+                    Text("Rate on Google Play")
+                }
                 TextButton(onClick = {
                     try {
                         context.startActivity(Intent(

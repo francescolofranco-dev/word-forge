@@ -17,6 +17,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -25,11 +26,13 @@ import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.view.WindowCompat
 import androidx.navigation.compose.rememberNavController
-import com.wordforge.data.ReminderFrequency
-import com.wordforge.data.ThemePreferenceStore
 import com.wordforge.data.NotificationPreferenceStore
+import com.wordforge.data.ReminderFrequency
+import com.wordforge.data.ReviewPromptPreferenceStore
+import com.wordforge.data.ThemePreferenceStore
 import com.wordforge.notification.NotificationScheduler
 import com.wordforge.notification.ReviewNotification
+import com.wordforge.ui.StoreReviewLauncher
 import com.wordforge.ui.screens.OnboardingDialog
 import com.wordforge.ui.navigation.NavGraph
 import com.wordforge.ui.navigation.Screen
@@ -40,6 +43,7 @@ class MainActivity : ComponentActivity() {
     private var notificationsGranted by mutableStateOf(false)
     private var pendingWordId by mutableStateOf<String?>(null)
     private var pendingOverdueReview by mutableStateOf(false)
+    private var reviewPromptCheckTimeMs by mutableLongStateOf(System.currentTimeMillis())
 
     // Launcher for requesting notification permission on Android 13+
     private val requestPermissionLauncher =
@@ -58,6 +62,9 @@ class MainActivity : ComponentActivity() {
             val notificationPreferenceStore = remember {
                 NotificationPreferenceStore(applicationContext)
             }
+            val reviewPromptPreferenceStore = remember {
+                ReviewPromptPreferenceStore(applicationContext)
+            }
             var onboardingComplete by remember {
                 mutableStateOf(notificationPreferenceStore.hasCompletedOnboarding)
             }
@@ -67,6 +74,9 @@ class MainActivity : ComponentActivity() {
             }
             var reminderFrequency by remember {
                 mutableStateOf(notificationPreferenceStore.reminderFrequency)
+            }
+            var reviewPromptState by remember {
+                mutableStateOf(reviewPromptPreferenceStore.readState())
             }
             val darkTheme = themeMode.isDark(systemInDarkTheme = isSystemInDarkTheme())
 
@@ -104,6 +114,20 @@ class MainActivity : ComponentActivity() {
                             notificationPreferenceStore.hasShownEducation = true
                         },
                         onRequestNotificationPermission = ::requestNotificationPermission,
+                        onboardingComplete = onboardingComplete,
+                        reviewPromptState = reviewPromptState,
+                        reviewPromptCheckTimeMs = reviewPromptCheckTimeMs,
+                        onRateApp = {
+                            if (StoreReviewLauncher.openStoreReview(this@MainActivity)) {
+                                reviewPromptState = reviewPromptPreferenceStore.recordOpenedStoreReview()
+                            }
+                        },
+                        onSnoozeReviewPrompt = {
+                            reviewPromptState = reviewPromptPreferenceStore.recordSnoozedPrompt()
+                        },
+                        onDeclineReviewPrompt = {
+                            reviewPromptState = reviewPromptPreferenceStore.recordDeclinedPrompt()
+                        },
                     )
 
                     if (!onboardingComplete) {
@@ -165,6 +189,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         notificationsGranted = hasNotificationPermission()
+        reviewPromptCheckTimeMs = System.currentTimeMillis()
     }
 
     override fun onNewIntent(intent: Intent) {
