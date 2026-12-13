@@ -124,7 +124,7 @@ class TipJarManager(context: Context) {
                 val rawProducts = details.map { detail ->
                     RawTipProduct(
                         productId = detail.productId,
-                        formattedPrice = detail.oneTimePurchaseOfferDetails?.formattedPrice,
+                        formattedPrice = selectPrimaryOffer(detail)?.formattedPrice,
                     )
                 }
                 val options = mapTipOptions(rawProducts)
@@ -148,11 +148,13 @@ class TipJarManager(context: Context) {
             if (state is TipJarUiState.Ready) state.copy(purchasingProductId = productId) else state
         }
 
-        val productDetailsParams = BillingFlowParams.ProductDetailsParams.newBuilder()
+        val productDetailsParamsBuilder = BillingFlowParams.ProductDetailsParams.newBuilder()
             .setProductDetails(details)
-            .build()
+        selectPrimaryOffer(details)?.offerToken?.takeIf { it.isNotBlank() }?.let { token ->
+            productDetailsParamsBuilder.setOfferToken(token)
+        }
         val billingFlowParams = BillingFlowParams.newBuilder()
-            .setProductDetailsParamsList(listOf(productDetailsParams))
+            .setProductDetailsParamsList(listOf(productDetailsParamsBuilder.build()))
             .build()
 
         val result = billingClient.launchBillingFlow(activity, billingFlowParams)
@@ -219,6 +221,17 @@ class TipJarManager(context: Context) {
                 else -> Unit
             }
         }
+    }
+
+    private fun selectPrimaryOffer(details: ProductDetails): ProductDetails.OneTimePurchaseOfferDetails? {
+        val offers = details.oneTimePurchaseOfferDetailsList
+        if (!offers.isNullOrEmpty()) {
+            val standardBuy = offers.firstOrNull {
+                it.rentalDetails == null && it.preorderDetails == null && it.formattedPrice.isNotBlank()
+            }
+            return standardBuy ?: offers.firstOrNull { it.formattedPrice.isNotBlank() }
+        }
+        return details.oneTimePurchaseOfferDetails
     }
 
     private fun clearPurchasingState() {
